@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Dashboard - History and Log</title>
+<style>
+/*THEME*/
+:root{--num:"Bahnschrift","Segoe UI Variable Display","Segoe UI Semibold","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:20px 0 0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 24px;border-bottom:1px solid var(--panelline)}
+.status{display:flex;align-items:center;gap:14px;min-width:0;padding-bottom:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--teal);flex:none}
+.dot.warn{background:var(--amber);box-shadow:0 0 0 5px rgba(245,178,70,.18)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 5px rgba(244,100,92,.2)}
+.title{font:600 19px/1.25 var(--num);letter-spacing:.005em}
+.title.ok{color:var(--muted);font-weight:500}
+.sub{color:var(--muted);font-size:12.5px}
+.sp{flex:1}
+.seg{display:flex;gap:2px;padding-top:2px}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px}
+.seg button:hover{color:var(--text)}
+.seg button.on{color:var(--text);background:var(--hover)}
+.tabs{display:flex;gap:26px;flex-basis:100%;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:6px 0 11px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+.tabs .d{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:7px;vertical-align:middle;position:relative;top:-1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:20px 24px;margin:26px 0 14px}
+.tiles.sm{margin:12px 0 14px;gap:14px 24px}
+.tile .l{color:var(--muted);font-size:12.5px}
+.tile .v{font:600 30px/1.15 var(--num);font-variant-numeric:tabular-nums;margin-top:2px}
+.tiles.sm .v{font-size:22px}
+.tile .v{white-space:nowrap}
+.tile .v .u{font:500 .5em var(--num);color:var(--muted);margin-left:5px}
+.tile .v.warn{color:var(--amber)}
+.tile .v.bad{color:var(--red)}
+.tile .s{color:var(--muted);font-size:12.5px}
+.card{border-top:1px solid var(--panelline);padding:18px 0 10px;margin:0}
+.ch{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+.ch b{font:600 15px/1.3 var(--num)}
+.leg{display:flex;gap:16px;color:var(--muted);font-size:12.5px;margin-left:auto}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.cv{position:relative}
+canvas{width:100%;height:190px;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--header);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12.5px;white-space:nowrap;display:none;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.empty{color:var(--muted);padding:26px 0;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--panelline)}
+th{color:var(--muted);font-weight:500;font-size:12.5px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td,table tr:hover td{background:rgba(128,128,128,.08)}
+.pill{display:inline-block;padding:1px 9px;border-radius:6px;font-size:12.5px;font-weight:600;color:#10151c}
+.mk{white-space:nowrap}.mk i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;position:relative;top:-1px}
+.tile .v.t{font-size:19px;line-height:1.3;margin-top:4px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:none;border:1px solid var(--panelline);color:var(--muted);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:12.5px}
+.chip:hover{color:var(--text)}
+.chip.on{color:var(--text);background:var(--hover);border-color:var(--hover)}
+input[type=search]{background:none;border:1px solid var(--panelline);color:var(--text);border-radius:6px;padding:6px 12px;font:inherit;min-width:230px}
+.log{font:12.5px/1.6 Consolas,"Cascadia Mono",monospace;max-height:72vh;overflow:auto}
+.log div{padding:1px 6px;border-radius:4px;white-space:pre-wrap;word-break:break-all}
+.log div:hover{background:var(--hover)}
+.log .e{color:var(--red)}.log .a{color:var(--amber)}.log .s{color:var(--blue)}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;text-transform:lowercase;white-space:nowrap}
+.badge::first-letter{text-transform:uppercase}
+.badge::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;position:relative;top:-1px}
+.b-PASS{color:var(--teal)}
+.b-INFO{color:var(--blue)}
+.b-WARN{color:var(--amber)}
+.bn ul{margin:8px 0 4px;padding-left:0;list-style:none}
+.bn li{margin:5px 0;color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+.bar-note{color:var(--muted);font-size:12.5px;margin:6px 0}
+@media (max-width:640px){.wrap{padding:0 14px 48px}.tiles{grid-template-columns:repeat(2,1fr)}.tile .v{font-size:26px}.seg{order:3;flex-basis:100%}.title{font-size:17px}}
+@media print{
+ :root{--bg:#fff;--header:#fff;--border:#bbb;--hover:#eee;--chip:#fff;--track:#ddd;--panel:#fff;--panelline:#ccc;--text:#000;--muted:#444;--teal:#0b7a6c;--blue:#1d4ed8;--amber:#9a5b00;--red:#b91c1c}
+ body{background:#fff;color:#000}.top,.noprint{display:none!important}.wrap{max-width:none;padding:0}
+ .card{break-inside:avoid}.ch{break-after:avoid}tr{break-inside:avoid}#p_net,#p_alerts,#p_log,#p_over{display:none!important}
+}
+.hide{display:none}
+</style></head><body><div class="wrap">
+<div class="top"><div class="status"><span class="dot" id="hdot"></span>
+<div><div class="title" id="hline">System Dashboard</div><div class="sub" id="gen"></div></div></div>
+<span class="sp"></span><div class="seg" id="range"></div><div class="tabs" id="tabs"></div></div>
+<div id="p_over"><div class="tiles" id="tiles"></div><div id="charts"></div></div>
+<div id="p_net" class="hide"><div class="tiles" id="ntiles"></div><div id="ncharts"></div>
+<div class="card"><div class="ch"><b>Outages</b><span class="sub" id="osub"></span></div><div id="otl"></div><div id="otable"></div></div>
+<div class="card"><div class="ch"><b>Data usage</b><span class="sub" id="usub"></span></div><div class="tiles sm" id="utiles"></div><div id="uchart"></div></div>
+<div class="card"><div class="ch"><b>Full tests: speed over time</b><div class="leg"><span><i style="background:var(--teal)"></i>Download</span><span><i style="background:var(--blue)"></i>Upload</span></div></div><div id="rc1"></div></div>
+<div class="card"><div class="ch"><b>Full tests: delay over time</b><div class="leg"><span><i style="background:var(--teal)"></i>Router</span><span><i style="background:var(--blue)"></i>Internet</span></div></div><div id="rc2"></div></div>
+<div class="card"><div class="ch"><b>Latest full test</b><span class="sub" id="fsub"></span></div><div id="fbody"></div></div>
+<div class="card"><div class="ch"><b>Speed tests</b><span class="sub">newest first</span></div><div id="stable"></div></div>
+<div class="card"><div class="ch"><b>Full test history</b></div><div id="ftable"></div></div>
+<div class="card"><div class="ch"><b>Devices on your network</b></div><div id="dtable"></div></div>
+<div class="card"><div class="ch"><b>New and returning devices</b></div><div id="evtable"></div></div>
+<div class="card"><div class="ch"><b>Nearby Wi-Fi networks</b><span class="sub" id="wsub"></span></div><div id="wadv"></div><div id="wtable"></div></div></div>
+<div id="p_report" class="hide"><div class="card"><div class="ch"><b>Report for my internet provider</b><span class="sp"></span><div class="seg noprint" id="rseg"></div><button class="chip noprint" id="rprint">Print / save as PDF</button></div><div id="rbody"></div></div></div>
+<div id="p_alerts" class="hide"><div class="tiles" id="atiles"></div><div class="card"><div class="ch"><b>Alerts per day</b><span class="sub">last 14 days</span><div class="leg" id="aleg"></div></div><div class="cv"><canvas id="ac"></canvas><div class="tip" id="act"></div></div></div><div class="card"><div class="bar" id="afilter"></div><div id="atable"></div></div></div>
+<div id="p_log" class="hide"><div class="card"><div class="bar" id="lfilter"></div><div class="log" id="logbox"></div></div></div>
+</div>
+<script>
+(function(){
+var D = __DATA__;
+var $ = function(id){return document.getElementById(id);};
+var RANGES=[['1h',3600],['6h',21600],['24h',86400],['7d',604800],['30d',2592000]];
+var rangeI=2, tab='__TAB__', aFilter='All', lFilter='All', lText='';
+var CH=[
+ {id:'c1',title:'CPU and GPU',kind:'pct',s:[['cpu','CPU','--teal'],['gpu','GPU','--blue']]},
+ {id:'c2',title:'Memory',kind:'pct',s:[['mem','Memory','--teal']]},
+ {id:'c3',title:'Network',kind:'spd',s:[['down','Download','--teal'],['up','Upload','--blue']]},
+ {id:'c4',title:'Disk activity',kind:'pct',s:[['disk','Disk','--blue']]}
+];
+var NCH=[
+ {id:'n1',src:'net',title:'Wi-Fi signal',kind:'pct',s:[['sig','Signal','--teal']]},
+ {id:'n2',src:'net',title:'Ping (router and internet)',kind:'ms',s:[['rping','Router','--teal'],['iping','Internet','--blue']]},
+ {id:'n3',src:'net',title:'Traffic of the active connection',kind:'mbps',s:[['ndown','Download','--teal'],['nup','Upload','--blue']]}
+];
+function pad(n){return (n<10?'0':'')+n;}
+function fmtT(sec,mode){var d=new Date(sec*1000);
+ var date=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+ var hm=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
+ if(mode==='date')return pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+ if(mode==='full')return date+' '+hm+':'+pad(d.getUTCSeconds());
+ return hm;}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function hexA(h,a){var v=parseInt(h.replace('#',''),16);return 'rgba('+((v>>16)&255)+','+((v>>8)&255)+','+(v&255)+','+a+')';}
+function nice(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log(v)/Math.LN10));var m=[1,2,2.5,5,10];
+ for(var i=0;i<m.length;i++){if(v<=m[i]*p)return m[i]*p;}return 10*p;}
+function fPct(v){return v.toFixed(v<10?1:0)+'%';}
+function fSpd(k){return k>=1024?(k/1024).toFixed(k>=10240?0:1)+' MB/s':(k>=10?k.toFixed(0):k.toFixed(1))+' KB/s';}
+function fMs(v){return v.toFixed(v<10?1:0)+' ms';}
+function fMb(v){return v.toFixed(v<10?1:0)+' Mbps';}
+function fmtOf(kind){return kind==='spd'?fSpd:(kind==='ms'?fMs:(kind==='mbps'?fMb:fPct));}
+function slice(src){var sec=RANGES[rangeI][1],rt=(src==='net'&&D.net)?D.net:D,ds=sec<=86400?rt.fine:rt.coarse,t1=D.now,t0=t1-sec;
+ var i0=Math.max(0,Math.floor((t0-ds.start)/ds.step)),i1=Math.min(ds.n-1,Math.floor((t1-ds.start)/ds.step));
+ return {ds:ds,i0:i0,i1:i1,t0:t0,t1:t1,sec:sec};}
+function stats(key,src){var r=slice(src),a=r.ds[key],m=r.ds[key+'M'],s=0,n=0,mx=null,i;
+ if(!a)return {avg:null,max:null};
+ for(i=r.i0;i<=r.i1;i++){if(a[i]!=null){s+=a[i];n++;}if(m[i]!=null&&(mx===null||m[i]>mx))mx=m[i];}
+ return {avg:n?s/n:null,max:mx};}
+function alertEpoch(s){var m=/^(\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)/.exec(s);
+ return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])/1000:0;}
+
+function buildTiles(){
+ var r=slice(),c=stats('cpu'),g=stats('gpu'),m=stats('mem'),d=stats('down'),u=stats('up'),k=stats('disk'),n=0,i;
+ for(i=0;i<D.alerts.length;i++){if(alertEpoch(D.alerts[i][0])>=r.t0)n++;}
+ function t(l,v,s,c){return tile(l,v,s,c);}
+ function p(x){return x===null?'-':fPct(x);} function sp(x){return x===null?'-':fSpd(x);}
+ $('tiles').innerHTML=t('CPU average',p(c.avg),'peak '+p(c.max))+
+  t('GPU average',g.avg===null?'N/A':p(g.avg),g.avg===null?'no data':'peak '+p(g.max))+
+  t('Memory average',p(m.avg),'peak '+p(m.max))+
+  t('Download peak',sp(d.max),'average '+sp(d.avg))+
+  t('Upload peak',sp(u.max),'average '+sp(u.avg))+
+  t('Disk activity',p(k.avg),'peak '+p(k.max))+
+  t('Alerts',String(n),'in this range',n?'warn':'');}
+
+var geo={};
+function draw(c,hi){
+ var cv=$(c.id),r=slice(c.src),ds=r.ds,dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ var L=50,R=8,T=8,B=20,pw=W-L-R,ph=H-T-B,mx=0,i,any=false;
+ c.s.forEach(function(s){var a=ds[s[0]];if(!a)return;for(i=r.i0;i<=r.i1;i++){if(a[i]!=null){any=true;if(a[i]>mx)mx=a[i];}}});
+ var top=c.kind==='spd'?nice(Math.max(mx*1.1,100)):(c.kind==='ms'?nice(Math.max(mx*1.1,10)):(c.kind==='mbps'?nice(Math.max(mx*1.1,5)):Math.min(100,nice(Math.max(mx*1.1,10)))));
+ var fmt=fmtOf(c.kind),muted=css('--muted'),line=css('--panelline');
+ g.font='11px "Segoe UI Variable Text","Segoe UI",sans-serif';g.textBaseline='middle';L=Math.max(42,Math.ceil(g.measureText(fmt(top)).width)+14);pw=W-L-R;
+ for(i=0;i<=4;i++){var y=T+ph-ph*i/4;g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.moveTo(L,y+.5);g.lineTo(L+pw,y+.5);g.stroke();
+  g.fillStyle=muted;g.textAlign='right';g.fillText(fmt(top*i/4),L-6,y);}
+ g.textAlign='center';g.textBaseline='top';
+ for(i=0;i<=4;i++){var tt=r.t0+(r.t1-r.t0)*i/4;g.textAlign=(i===4?'right':'center');g.fillText(fmtT(tt,r.sec>86400*2?'date':'hm'),L+pw*i/4,T+ph+5);}
+ var X=function(j){return L+(ds.start+j*ds.step-r.t0)/(r.t1-r.t0)*pw;},Y=function(v){return T+ph-ph*Math.min(v,top)/top;};
+ if(!any){g.fillStyle=muted;g.textAlign='center';g.textBaseline='middle';g.fillText('No data in this range',L+pw/2,T+ph/2);geo[c.id]=null;return;}
+ c.s.forEach(function(s,si){var a=ds[s[0]];if(!a)return;var col=css(s[2]),seg=[],j;
+  function flush(){if(seg.length>1){g.beginPath();g.moveTo(X(seg[0]),T+ph);for(var q=0;q<seg.length;q++)g.lineTo(X(seg[q]),Y(a[seg[q]]));
+    g.lineTo(X(seg[seg.length-1]),T+ph);g.closePath();if(si===0){g.fillStyle=hexA(col,.14);g.fill();}
+    g.beginPath();for(q=0;q<seg.length;q++){if(q===0)g.moveTo(X(seg[q]),Y(a[seg[q]]));else g.lineTo(X(seg[q]),Y(a[seg[q]]));}
+    g.strokeStyle=col;g.lineWidth=1.6;g.lineJoin='round';g.stroke();}
+   else if(seg.length===1){g.beginPath();g.arc(X(seg[0]),Y(a[seg[0]]),2,0,6.3);g.fillStyle=col;g.fill();}seg=[];}
+  for(j=r.i0;j<=r.i1;j++){if(a[j]==null)flush();else seg.push(j);}flush();});
+ if(hi!=null&&hi>=r.i0&&hi<=r.i1){var hx=X(hi);g.strokeStyle=muted;g.lineWidth=1;g.beginPath();g.moveTo(hx+.5,T);g.lineTo(hx+.5,T+ph);g.stroke();
+  c.s.forEach(function(s){var a=ds[s[0]];if(a&&a[hi]!=null){g.beginPath();g.arc(hx,Y(a[hi]),3.5,0,6.3);g.fillStyle=css(s[2]);g.fill();}});}
+ geo[c.id]={L:L,pw:pw,r:r};}
+
+function tipFor(c,ev){
+ var cv=$(c.id),gm=geo[c.id],tip=$(c.id+'t');if(!gm){tip.style.display='none';return;}
+ var rect=cv.getBoundingClientRect(),x=ev.clientX-rect.left,r=gm.r,ds=r.ds;
+ var t=r.t0+(x-gm.L)/gm.pw*(r.t1-r.t0),i=Math.round((t-ds.start)/ds.step);
+ if(x<gm.L||x>gm.L+gm.pw||i<r.i0||i>r.i1){tip.style.display='none';draw(c,null);return;}
+ var fmt=fmtOf(c.kind),h='<div style="color:'+css('--muted')+'">'+fmtT(ds.start+i*ds.step,'full')+'</div>',any=false;
+ c.s.forEach(function(s){var a=ds[s[0]],m=ds[s[0]+'M'];if(a&&a[i]!=null){any=true;
+  h+='<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+css(s[2])+';margin-right:6px"></i>'+s[1]+' <b>'+fmt(a[i])+'</b>'+(m&&m[i]!=null?' <span style="color:'+css('--muted')+'">peak '+fmt(m[i])+'</span>':'')+'</div>';}});
+ if(!any){tip.style.display='none';return;}
+ tip.innerHTML=h;tip.style.display='block';
+ var tw=tip.offsetWidth,lx=x+14;if(lx+tw>cv.clientWidth)lx=x-tw-14;tip.style.left=Math.max(0,lx)+'px';tip.style.top='8px';
+ draw(c,i);}
+
+function buildCharts(){
+ var h='';CH.forEach(function(c){var leg='';c.s.forEach(function(s){leg+='<span><i style="background:var('+s[2]+')"></i>'+s[1]+'</span>';});
+  h+='<div class="card"><div class="ch"><b>'+c.title+'</b><span class="sub" id="'+c.id+'s"></span><div class="leg">'+leg+'</div></div><div class="cv"><canvas id="'+c.id+'"></canvas><div class="tip" id="'+c.id+'t"></div></div></div>';});
+ $('charts').innerHTML=h;
+ CH.forEach(function(c){var cv=$(c.id);
+  cv.addEventListener('mousemove',function(ev){tipFor(c,ev);});
+  cv.addEventListener('mouseleave',function(){$(c.id+'t').style.display='none';draw(c,null);});});}
+function subt(c){var st=stats(c.s[0][0],c.src),f=fmtOf(c.kind),el=$(c.id+'s');if(el)el.textContent=(st.avg===null)?'':'average '+f(st.avg)+', peak '+f(st.max);}
+function drawAll(){CH.forEach(function(c){draw(c,null);subt(c);});}
+
+var MCOL={CPU:'--blue',GPU:'--muted',RAM:'--amber',DISK:'--red'};
+function chips(el,list,cur,fn){var h='';list.forEach(function(x){h+='<button class="chip'+(x===cur?' on':'')+'" data-v="'+x+'">'+x+'</button>';});
+ el.innerHTML=h;Array.prototype.forEach.call(el.querySelectorAll('button'),function(b){b.addEventListener('click',function(){fn(b.getAttribute('data-v'));});});}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function tile(l,v,s,c){v=String(v).replace(/^(-?[\d.,]+)\s+([A-Za-z\/%]+)$/,'$1<span class="u">$2</span>');return '<div class="tile"><div class="l">'+l+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div><div class="s">'+s+'</div></div>';}
+function buildAlertTiles(){
+ var A=D.alerts,by={CPU:0,GPU:0,RAM:0,DISK:0},procs={},i,a,top='-',tn=0,k;
+ for(i=0;i<A.length;i++){a=A[i];if(by[a[1]]!==undefined)by[a[1]]++;procs[a[4]]=(procs[a[4]]||0)+1;}
+ for(k in procs){if(procs[k]>tn){tn=procs[k];top=k;}}
+ $('atiles').innerHTML=tile('Total alerts',String(A.length),'last 300 are kept')+tile('CPU',String(by.CPU),'high usage',by.CPU?'warn':'')+tile('GPU',String(by.GPU),'high usage',by.GPU?'warn':'')+
+  tile('Memory',String(by.RAM),'high usage',by.RAM?'warn':'')+tile('Disk space',String(by.DISK),'low free space',by.DISK?'bad':'')+
+  tile('Most frequent',esc(top),tn?tn+' times':'','t')+tile('Latest',A.length?esc(A[A.length-1][0]).replace(' ','<br>'):'-','','t');
+ var lg='';['CPU','GPU','RAM','DISK'].forEach(function(m){lg+='<span><i style="background:var('+MCOL[m]+')"></i>'+m+'</span>';});$('aleg').innerHTML=lg;}
+var abars=null,AM=['CPU','GPU','RAM','DISK'];
+function drawAlertBars(hi){
+ var cv=$('ac');if(!cv||!cv.clientWidth)return;
+ var dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ var days=14,today=Math.floor(D.now/86400),cnt=[],i,mx=0;
+ for(i=0;i<days;i++)cnt.push({CPU:0,GPU:0,RAM:0,DISK:0,t:0});
+ D.alerts.forEach(function(a){var d=today-dayOf(a[0]);if(d>=0&&d<days&&cnt[days-1-d][a[1]]!==undefined){cnt[days-1-d][a[1]]++;cnt[days-1-d].t++;}});
+ cnt.forEach(function(c){if(c.t>mx)mx=c.t;});
+ var top=Math.max(4,nice(mx*1.1)),L=34,R=8,T=8,B=20,pw=W-L-R,ph=H-T-B,bw=pw/days,muted=css('--muted'),line=css('--panelline');
+ g.font='11px "Segoe UI Variable Text","Segoe UI",sans-serif';
+ for(i=0;i<=4;i++){var y=T+ph-ph*i/4;g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.moveTo(L,y+.5);g.lineTo(L+pw,y+.5);g.stroke();
+  g.fillStyle=muted;g.textAlign='right';g.textBaseline='middle';g.fillText(String(Math.round(top*i/4*10)/10),L-6,y);}
+ for(i=0;i<days;i++){var c=cnt[i],x=L+i*bw+bw*.2,w=bw*.6,yb=T+ph;
+  if(hi===i){g.fillStyle=hexA(css('--text'),.07);g.fillRect(L+i*bw,T,bw,ph);}
+  AM.forEach(function(m){if(c[m]){var h=ph*c[m]/top;g.fillStyle=css(MCOL[m]);g.fillRect(x,yb-h,w,h-1>0?h-1:h);yb-=h;}});
+  if(i%2===(days-1)%2){g.fillStyle=muted;g.textAlign='center';g.textBaseline='top';g.fillText(fmtT((today-(days-1-i))*86400,'date'),L+i*bw+bw/2,T+ph+5);}}
+ abars={L:L,bw:bw,days:days,cnt:cnt,today:today};}
+function initAlertBars(){var cv=$('ac'),tip=$('act');
+ cv.addEventListener('mousemove',function(ev){if(!abars)return;var r=cv.getBoundingClientRect(),x=ev.clientX-r.left,i=Math.floor((x-abars.L)/abars.bw);
+  if(i<0||i>=abars.days){tip.style.display='none';drawAlertBars(null);return;}
+  var c=abars.cnt[i],h='<div style="color:'+css('--muted')+'">'+fmtT((abars.today-(abars.days-1-i))*86400,'date')+'  ('+c.t+' alerts)</div>';
+  AM.forEach(function(m){if(c[m])h+='<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+css(MCOL[m])+';margin-right:6px"></i>'+m+' <b>'+c[m]+'</b></div>';});
+  if(!c.t)h+='<div>none</div>';
+  tip.innerHTML=h;tip.style.display='block';var lx=x+14;if(lx+tip.offsetWidth>cv.clientWidth)lx=x-tip.offsetWidth-14;tip.style.left=Math.max(0,lx)+'px';tip.style.top='8px';drawAlertBars(i);});
+ cv.addEventListener('mouseleave',function(){tip.style.display='none';drawAlertBars(null);});}
+function dayOf(s){return Math.floor(alertEpoch(s)/86400);}
+function buildAlerts(){
+ buildAlertTiles();
+ var bar=$('afilter');chips(bar,['All','CPU','GPU','RAM','DISK'],aFilter,function(v){aFilter=v;buildAlerts();});
+ var rows=D.alerts.slice().reverse().filter(function(a){return aFilter==='All'||a[1]===aFilter;});
+ if(!rows.length){$('atable').innerHTML='<div class="empty">No alerts recorded.</div>';return;}
+ var h='<table><tr><th>Time</th><th>Metric</th><th>Value</th><th>Threshold</th><th>Top process / drive</th></tr>';
+ rows.forEach(function(a){var d=a[1]==='DISK',col=css(MCOL[a[1]]||'--blue');
+  h+='<tr><td>'+esc(a[0])+'</td><td><span class="mk"><i style="background:'+col+'"></i>'+esc(a[1])+'</span></td><td>'+esc(a[2])+(d?'% free':'%')+'</td><td>'+esc(a[3])+(d?'% free':'%')+'</td><td>'+esc(a[4])+'</td></tr>';});
+ $('atable').innerHTML=h+'</table>';}
+function lvl(s){if(/ALERT/.test(s))return 'a';if(/error|fail|exception|FATAL|unexpected/i.test(s))return 'e';if(/ Setting /.test(s))return 's';return '';}
+function buildLog(){
+ var bar=$('lfilter');chips(bar,['All','Errors','Alerts','Settings'],lFilter,function(v){lFilter=v;buildLog();});
+ var inp=document.createElement('input');inp.type='search';inp.placeholder='Search the log...';inp.value=lText;
+ inp.addEventListener('input',function(){lText=inp.value;fillLog();});bar.appendChild(inp);
+ fillLog();}
+function fillLog(){
+ var want={Errors:'e',Alerts:'a',Settings:'s'}[lFilter],q=lText.toLowerCase(),h='',n=0;
+ for(var i=D.log.length-1;i>=0;i--){var s=D.log[i],l=lvl(s);
+  if(want&&l!==want)continue;if(q&&s.toLowerCase().indexOf(q)<0)continue;h+='<div class="'+l+'">'+esc(s)+'</div>';n++;}
+ $('logbox').innerHTML=n?h:'<div class="empty">Nothing matches.</div>';}
+
+function n1(v,d){return (v===null||v===undefined||v==='')?'-':(+v).toFixed(d===undefined?1:d);}
+function gradeCol(g){return (g==='Excellent'||g==='Good')?'--text':(g==='Fair'?'--amber':'--red');}
+function utcText(x){return x?String(x).replace('T',' ').slice(0,16)+' UTC':'-';}
+function buildNetTiles(){
+ var c=stats('sig','net'),rp=stats('rping','net'),ip=stats('iping','net'),dn=stats('ndown','net'),up=stats('nup','net');
+ var sp=D.speed||[],last=null,fl=D.fullLatest,q;
+ for(q=sp.length-1;q>=0;q--){if(sp[q][1]==='ok'&&sp[q][2]){last=sp[q];break;}}
+ function p(x){return x===null?'-':fPct(x);} function ms(x){return x===null?'-':fMs(x);} function mb(x){return x===null?'-':fMb(x);}
+ $('ntiles').innerHTML=tile('Signal average',c.avg===null?'n/a':p(c.avg),c.avg===null?'wired or no data':'peak '+p(c.max))+
+  tile('Router ping',ms(rp.avg),'worst '+ms(rp.max))+tile('Internet ping',ms(ip.avg),'worst '+ms(ip.max))+
+  tile('Download',mb(dn.avg),'peak '+mb(dn.max))+tile('Upload',mb(up.avg),'peak '+mb(up.max))+
+  tile('Last speed test',(last&&last[2])?n1(last[2])+' Mbps':'-',last?esc(last[0]):'none yet')+
+  tile('Last full test',(fl&&fl.Summary)?'<span style="color:var('+gradeCol(fl.Summary.Grade)+')">'+esc(fl.Summary.Grade)+'</span>':'none yet',fl?esc(fl.Time):'press Full test in the widget');}
+function buildNetCharts(){
+ var h='';NCH.forEach(function(c){var leg='';c.s.forEach(function(s){leg+='<span><i style="background:var('+s[2]+')"></i>'+s[1]+'</span>';});
+  h+='<div class="card"><div class="ch"><b>'+c.title+'</b><span class="sub" id="'+c.id+'s"></span><div class="leg">'+leg+'</div></div><div class="cv"><canvas id="'+c.id+'"></canvas><div class="tip" id="'+c.id+'t"></div></div></div>';});
+ $('ncharts').innerHTML=h;
+ NCH.forEach(function(c){var cv=$(c.id);
+  cv.addEventListener('mousemove',function(ev){tipFor(c,ev);});
+  cv.addEventListener('mouseleave',function(){$(c.id+'t').style.display='none';draw(c,null);});});}
+function drawNet(){NCH.forEach(function(c){draw(c,null);subt(c);if(c.id==='n1'){var cd=$(c.id).parentNode.parentNode;cd.style.display=geo[c.id]?'':'none';}});drawRunCharts();}
+function buildFull(){
+ var f=D.fullLatest;
+ if(!f||!f.Summary){$('fbody').innerHTML='<div class="empty">No full test yet. Press <b>Full test</b> on the Network page of the widget.</div>';$('fsub').textContent='';return;}
+ var S=f.Summary,B=f.Bottleneck,h='';
+ $('fsub').textContent=f.Time+'  |  '+(f.IsWifi?'Wi-Fi '+(f.Ssid||''):'Ethernet')+'  |  '+(f.Adapter||'')+'  |  router address hidden';
+ if(B){h+='<div class="bn" style="margin-bottom:12px"><div class="ch"><b>Where might the bottleneck be?</b><span class="badge b-'+esc(B.level)+'" style="margin-left:auto">'+esc(B.level)+'</span></div>'+
+  '<div style="font-size:16px;font-weight:600">'+esc(B.title)+'</div><div class="sub" style="margin:2px 0 6px">'+esc(B.detail)+'</div>';
+  if(B.items&&B.items.length){h+='<ul>';B.items.forEach(function(i){h+='<li><span class="badge b-'+esc(i.level)+'">'+esc(i.level)+'</span> '+esc(i.text)+'</li>';});h+='</ul>';}
+  h+='</div>';}
+ h+='<div class="tiles">'+tile('Grade','<span style="color:var('+gradeCol(S.Grade)+')">'+esc(S.Grade)+'</span>','score '+n1(S.Score,0)+' / 100')+
+  tile('Download',n1(S.DownBest)+' Mbps','average '+n1(S.DownAvg)+' Mbps')+tile('Upload',(S.Up===null||S.Up===undefined)?'-':n1(S.Up)+' Mbps','')+
+  tile('Router ping',n1(S.RouterPing)+' ms',f.Router?'loss '+n1(f.Router.Loss)+'%':'')+
+  tile('Internet ping',n1(S.InternetPing)+' ms','Google '+n1(S.GooglePing)+' ms, jitter '+n1(S.Jitter)+' ms')+
+  tile('Packet loss',n1(S.LossPct)+'%','worst of the internet targets')+
+  tile('DNS lookup',(S.DnsAvg===null||S.DnsAvg===undefined)?'-':n1(S.DnsAvg,0)+' ms','median of 5')+'</div>';
+ if(f.Diag&&f.Diag.length){h+='<div class="ch" style="margin-top:10px"><b>Diagnostics</b></div>'+tbl(['Check','Result','Status','What it means'],f.Diag.map(function(r){return [esc(r.name),esc(r.value),'<span class="badge b-'+esc(r.level)+'">'+esc(r.level)+'</span>','<span class="sub">'+esc(r.note)+'</span>'];}),'');}
+ if(f.Trace&&f.Trace.length){h+='<div class="ch" style="margin-top:14px"><b>Route to the internet</b><span class="sub">traceroute to 1.1.1.1, private addresses hidden</span></div>'+tbl(['Hop','Address','Time'],f.Trace.map(function(r){return [r.Hop,esc(r.Address||'no reply'),(r.Ms===null||r.Ms===undefined)?'-':r.Ms+' ms'];}),'');}
+ $('fbody').innerHTML=h;}
+function runChart(elId,series,days){
+ var t1=D.now,t0=t1-days*86400,pts=[],i;
+ (D.fulls||[]).forEach(function(r){var ts=alertEpoch(r[0]);if(ts>=t0&&ts<=t1){var o={ts:ts};series.forEach(function(s){var v=parseFloat(r[s.idx]);o[s.idx]=isNaN(v)?null:v;});pts.push(o);}});
+ var has=pts.some(function(p){return series.some(function(s){return p[s.idx]!==null;});});
+ if(!has){$(elId).innerHTML='<div class="empty">No full test in this period.</div>';return;}
+ var W=900,H=230,L=48,R=14,T=12,B=28,mx=0;
+ series.forEach(function(s){pts.forEach(function(p){if(p[s.idx]!==null&&p[s.idx]>mx)mx=p[s.idx];});});
+ mx=nice(Math.max(mx*1.1,5));
+ var X=function(t){return L+(t-t0)/(t1-t0)*(W-L-R);},Y=function(v){return T+(1-v/mx)*(H-T-B);},g='';
+ for(i=0;i<=4;i++){var yv=mx*i/4,y=Y(yv);g+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="'+css('--panelline')+'" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+css('--muted')+'">'+(Math.round(yv*10)/10)+'</text>';}
+ for(i=0;i<=4;i++){var tt=t0+(t1-t0)*i/4;g+='<text x="'+X(tt)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':(i===4?'end':'middle'))+'" font-size="11" fill="'+css('--muted')+'">'+fmtT(tt,days>1?'date':'hm')+'</text>';}
+ series.forEach(function(s){var col=css(s.color),line=[],dots='';
+  pts.forEach(function(p){if(p[s.idx]===null)return;line.push(X(p.ts).toFixed(1)+','+Y(p[s.idx]).toFixed(1));
+   dots+='<circle cx="'+X(p.ts).toFixed(1)+'" cy="'+Y(p[s.idx]).toFixed(1)+'" r="3.5" fill="'+col+'"><title>'+esc(s.name)+': '+p[s.idx]+' '+s.unit+' ('+fmtT(p.ts,'full')+')</title></circle>';});
+  if(line.length>1)g+='<polyline points="'+line.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';
+  g+=dots;});
+ $(elId).innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg>';}
+function drawRunCharts(){var d=Math.max(1,Math.round(RANGES[rangeI][1]/86400));
+ runChart('rc1',[{idx:3,name:'Download',unit:'Mbps',color:'--teal'},{idx:4,name:'Upload',unit:'Mbps',color:'--blue'}],d);
+ runChart('rc2',[{idx:5,name:'Router',unit:'ms',color:'--teal'},{idx:6,name:'Internet',unit:'ms',color:'--blue'}],d);}
+function tbl(heads,rows,empty){
+ if(!rows.length)return '<div class="empty">'+empty+'</div>';
+ var h='<table><tr>';heads.forEach(function(x){h+='<th>'+x+'</th>';});h+='</tr>';
+ rows.forEach(function(r){h+='<tr>';r.forEach(function(c){h+='<td>'+c+'</td>';});h+='</tr>';});return h+'</table>';}
+function buildNetTables(){
+ var sp=(D.speed||[]).slice().reverse().slice(0,40).map(function(r){return [esc(r[0]),esc(r[1]),r[2]?esc(r[2])+' Mbps':'-',esc(r[3]),esc((r[4]||'')+' '+(r[6]||r[5]||''))];});
+ $('stable').innerHTML=tbl(['Time','Result','Speed','Started by','Connection'],sp,'No speed tests recorded yet.');
+ var fu=(D.fulls||[]).slice().reverse().map(function(r){return [esc(r[0]),'<span style="color:var('+gradeCol(r[1])+')"><b>'+esc(r[1])+'</b></span> ('+esc(r[2])+')',n1(r[3])+' / '+n1(r[4])+' Mbps',n1(r[5])+' / '+n1(r[6])+' ms',n1(r[7])+' ms / '+n1(r[8])+'%',esc((r[10]||'')+' '+(r[12]||r[11]||''))];});
+ $('ftable').innerHTML=tbl(['Time','Grade','Down / Up','Router / Internet ping','Jitter / Loss','Connection'],fu,'No full tests recorded yet.');
+ var dv=(D.devices||[]).slice().sort(function(a,b){return String(b.LastSeen||'').localeCompare(String(a.LastSeen||''));}).map(function(d){return [d.Name?esc(d.Name):'<span style="color:var(--amber)">Unnamed</span>',esc(d.Ip||'-'),esc(d.Mac||''),esc(d.Hostname||d.Vendor||'-'),utcText(d.FirstSeen),utcText(d.LastSeen)];});
+ $('dtable').innerHTML=tbl(['Name','IP address','MAC address','Calls itself','First seen','Last seen'],dv,'No devices found yet.');
+ var ev=(D.devEvents||[]).slice().reverse().slice(0,60).map(function(r){return [esc(r[0]),r[1]==='new'?'New device':'Back after a while',esc(r[2]),esc(r[3]||'-'),esc(r[4]||'unnamed'),esc(r[5]||'-')];});
+ $('evtable').innerHTML=tbl(['Time','Event','MAC address','IP address','Name','Calls itself'],ev,'No device events recorded yet.');}
+function causeText(c){return c==='internet'?'Internet (beyond your router)':(c==='router'?'Router or local network':(c==='no link'?'No network link on this PC':c));}
+function durText(s){s=Math.round(s);if(s<60)return s+' s';if(s<3600)return Math.floor(s/60)+' min '+(s%60)+' s';return Math.floor(s/3600)+' h '+Math.floor((s%3600)/60)+' min';}
+function outageRows(t0,t1){return (D.outages||[]).map(function(o){return {s:alertEpoch(o[0]),e:alertEpoch(o[1]),sec:+o[2],c:o[3],type:o[4],ad:o[5]};}).filter(function(o){return o.e>=t0&&o.s<=t1;});}
+function buildOutages(){
+ var r=slice('net'),rows=outageRows(r.t0,r.t1),tot=0;rows.forEach(function(o){tot+=o.sec;});
+ $('osub').textContent=rows.length?(rows.length+(rows.length===1?' outage, ':' outages, ')+durText(tot)+' in total'):'no outages in this range';
+ var W=900,H=50,L=10,Rr=10,svg='<svg viewBox="0 0 '+W+' '+H+'"><rect x="'+L+'" y="10" width="'+(W-L-Rr)+'" height="16" rx="4" fill="'+css('--track')+'"/>';
+ rows.forEach(function(o){var x1=L+(Math.max(o.s,r.t0)-r.t0)/(r.t1-r.t0)*(W-L-Rr),x2=L+(Math.min(o.e,r.t1)-r.t0)/(r.t1-r.t0)*(W-L-Rr);
+  svg+='<rect x="'+x1.toFixed(1)+'" y="10" width="'+Math.max(2,x2-x1).toFixed(1)+'" height="16" fill="'+css('--red')+'"><title>'+esc(fmtT(o.s,'full')+'  '+durText(o.sec)+'  '+causeText(o.c))+'</title></rect>';});
+ for(var i=0;i<=4;i++){var tt=r.t0+(r.t1-r.t0)*i/4;svg+='<text x="'+(L+(W-L-Rr)*i/4)+'" y="44" text-anchor="'+(i===0?'start':(i===4?'end':'middle'))+'" font-size="11" fill="'+css('--muted')+'">'+fmtT(tt,r.sec>86400*2?'date':'hm')+'</text>';}
+ $('otl').innerHTML=svg+'</svg>';
+ $('otable').innerHTML=tbl(['Started','Length','Cause'],rows.slice().reverse().slice(0,60).map(function(o){return [esc(fmtT(o.s,'full')),esc(durText(o.sec)),esc(causeText(o.c))];}),'No outages in this range. Outages are recorded while the dashboard is running.');}
+function periodStartSec(nowSec,rd){var d=new Date(nowSec*1000),y=d.getUTCFullYear(),m=d.getUTCMonth(),day=d.getUTCDate();rd=Math.min(28,Math.max(1,rd||1));if(day<rd){m--;if(m<0){m=11;y--;}}return Date.UTC(y,m,rd)/1000;}
+function usageDays(){var u=D.usage||{},out=[];Object.keys(u).forEach(function(k){var m=/^(\d+)-(\d+)-(\d+)$/.exec(k);if(m)out.push({t:Date.UTC(+m[1],+m[2]-1,+m[3])/1000,rx:+u[k][0],tx:+u[k][1],k:k});});out.sort(function(a,b){return a.t-b.t;});return out;}
+function gb(b){var g=b/1e9;return (g>=100?g.toFixed(0):(g>=10?g.toFixed(1):g.toFixed(2)))+' GB';}
+function buildUsage(){
+ var days=usageDays(),ps=periodStartSec(D.now,D.resetDay),rx=0,tx=0;
+ days.forEach(function(d){if(d.t>=ps){rx+=d.rx;tx+=d.tx;}});
+ $('usub').textContent='since '+fmtT(ps,'date')+' (day '+(D.resetDay||1)+' of the month)  -  counted on this PC while the dashboard runs';
+ var lim=D.dataLimit||0,pct=lim?((rx+tx)/(lim*1e9)*100):null;
+ $('utiles').innerHTML=tile('Downloaded',gb(rx),'this period')+tile('Uploaded',gb(tx),'this period')+tile('Total',gb(rx+tx),lim?(n1(pct,0)+'% of your '+lim+' GB limit'):'no limit set',(lim&&pct>=100)?'bad':((lim&&pct>=80)?'warn':''))+
+  tile('Today',days.length?gb(days[days.length-1].t===Math.floor(D.now/86400)*86400?days[days.length-1].rx+days[days.length-1].tx:0):'-','downloaded + uploaded');
+ var N=31,t0=Math.floor(D.now/86400)*86400-(N-1)*86400,bars=[],mx=0,i;
+ for(i=0;i<N;i++)bars.push({t:t0+i*86400,rx:0,tx:0});
+ days.forEach(function(d){var j=Math.round((d.t-t0)/86400);if(j>=0&&j<N){bars[j].rx=d.rx;bars[j].tx=d.tx;}});
+ bars.forEach(function(b){if(b.rx+b.tx>mx)mx=b.rx+b.tx;});
+ if(mx<=0){$('uchart').innerHTML='<div class="empty">No data usage recorded yet.</div>';return;}
+ var W=900,H=190,L=48,Rr=10,T=10,B=26,top=nice(mx/1e9*1.1)*1e9,bw=(W-L-Rr)/N,g='';
+ for(i=0;i<=4;i++){var y=T+(H-T-B)*(1-i/4);g+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-Rr)+'" y2="'+y+'" stroke="'+css('--panelline')+'"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+css('--muted')+'">'+(top*i/4/1e9).toFixed(top/1e9<10?1:0)+'</text>';}
+ bars.forEach(function(b,j){var x=L+j*bw+bw*.15,w=bw*.7,h1=(H-T-B)*b.rx/top,h2=(H-T-B)*b.tx/top,yb=H-B;
+  g+='<rect x="'+x.toFixed(1)+'" y="'+(yb-h1).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h1.toFixed(1)+'" fill="'+css('--teal')+'"><title>'+esc(fmtT(b.t,'date')+': down '+gb(b.rx)+', up '+gb(b.tx))+'</title></rect>';
+  g+='<rect x="'+x.toFixed(1)+'" y="'+(yb-h1-h2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h2.toFixed(1)+'" fill="'+css('--blue')+'"><title>'+esc(fmtT(b.t,'date')+': down '+gb(b.rx)+', up '+gb(b.tx))+'</title></rect>';
+  if(j%5===0)g+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+css('--muted')+'">'+fmtT(b.t,'date')+'</text>';});
+ $('uchart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg><div class="leg" style="margin:4px 0 0"><span><i style="background:var(--teal)"></i>Download (GB per day)</span><span><i style="background:var(--blue)"></i>Upload</span></div>';}
+function buildScanCard(){
+ var sc=D.scan;
+ if(!sc||!sc.Networks){$('wsub').textContent='';$('wadv').innerHTML='<div class="empty">No Wi-Fi scan yet. On the widget, open the Network tab and choose Nearby Wi-Fi to scan.</div>';$('wtable').innerHTML='';return;}
+ $('wsub').textContent='scanned '+esc(sc.Time||'');var a=sc.Advice||{},h='';
+ if(a.Best24)h+='<div>Best 2.4 GHz channel: <b>'+a.Best24.Channel+'</b> <span class="sub">('+a.Best24.Count+' network(s) overlap)</span></div>';
+ if(a.Best5)h+='<div>Best 5 GHz channel: <b>'+a.Best5.Channel+'</b> <span class="sub">('+a.Best5.Count+' network(s) overlap)</span></div>';
+ if(a.Mine)h+='<div class="bar-note">Your network is on channel '+a.Mine.Channel+' ('+esc(a.Mine.Band)+'), '+a.Mine.Count+' network(s) overlap it. Change the channel in your router settings if a quieter one is listed above.</div>';
+ $('wadv').innerHTML=h;
+ var rows=(sc.Networks||[]).slice().sort(function(x,y){return y.Signal-x.Signal;}).map(function(n){return [n.Ssid?esc(n.Ssid):'<span class="sub">(hidden)</span>',esc(n.Band||''),n.Channel,n.Signal+'%',esc(n.Auth||''),n.Mine?'<span class="badge b-PASS">yours</span>':''];});
+ $('wtable').innerHTML=tbl(['Network','Band','Channel','Signal','Security',''],rows,'No networks found.');}
+function buildNetStatic(){buildFull();buildNetTables();buildUsage();buildScanCard();}
+
+// ---------- report for the internet provider
+var repDays=7;
+function ymdOf(sec){var d=new Date(sec*1000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+function buildReport(){
+ var t1=D.now,t0=t1-repDays*86400,lim=D.limit||10,h='',i;
+ var segh='';[7,30].forEach(function(d){segh+='<button class="'+(d===repDays?'on':'')+'" data-d="'+d+'">'+d+' days</button>';});$('rseg').innerHTML=segh;
+ Array.prototype.forEach.call($('rseg').querySelectorAll('button'),function(b){b.addEventListener('click',function(){repDays=+b.getAttribute('data-d');buildReport();buildHeader();});});
+ var out=outageRows(t0,t1).map(function(o){return {s:Math.max(o.s,t0),e:Math.min(o.e,t1),sec:Math.min(o.e,t1)-Math.max(o.s,t0),c:o.c,o:o};});
+ var inet=out.filter(function(o){return o.c==='internet';}),rt=out.filter(function(o){return o.c==='router';}),nl=out.filter(function(o){return o.c==='no link';});
+ function sum(a){var t=0;a.forEach(function(o){t+=o.sec;});return t;}
+ var sp=(D.speed||[]).map(function(r){return {t:alertEpoch(r[0]),res:r[1],mbps:parseFloat(r[2]),src:r[3],conn:(r[4]||'')+' '+(r[6]||r[5]||'')};}).filter(function(r){return r.t>=t0&&r.t<=t1&&r.res==='ok'&&r.mbps>0;});
+ var avg=0,mn=null,mxv=null;sp.forEach(function(r){avg+=r.mbps;if(mn===null||r.mbps<mn)mn=r.mbps;if(mxv===null||r.mbps>mxv)mxv=r.mbps;});if(sp.length)avg/=sp.length;
+ var slow=sp.filter(function(r){return r.mbps<lim;});
+ var net=D.net.coarse,days={};
+ function dayRec(k){return days[k]||(days[k]={k:k,dn:0,dnN:0,up:0,upN:0,ip:0,ipN:0,ipX:0,sp:[],oc:0,os:0});}
+ if(net&&net.sig){for(i=0;i<net.n;i++){var ts=net.start+i*net.step;if(ts<t0||ts>t1)continue;var r=dayRec(ymdOf(ts));
+   var c1=net.ndownN[i]||0,c2=net.nupN[i]||0,c3=net.ipingN[i]||0;
+   if(net.ndown[i]!==null&&c1){r.dn+=net.ndown[i]*c1;r.dnN+=c1;}if(net.nup[i]!==null&&c2){r.up+=net.nup[i]*c2;r.upN+=c2;}
+   if(net.iping[i]!==null&&c3){r.ip+=net.iping[i]*c3;r.ipN+=c3;}r.ipX+=net.ipingX[i]||0;}}
+ var totIp=0,totIpN=0,totX=0;Object.keys(days).forEach(function(k){totIp+=days[k].ip;totIpN+=days[k].ipN;totX+=days[k].ipX;});
+ sp.forEach(function(r){dayRec(ymdOf(r.t)).sp.push(r.mbps);});
+ out.forEach(function(o){var r=dayRec(ymdOf(o.s));r.oc++;r.os+=o.sec;});
+ var du=usageDays(),used=0;du.forEach(function(d){if(d.t>=Math.floor(t0/86400)*86400)used+=d.rx+d.tx;});
+ var downNet=sum(inet)+sum(rt),pctUp=100-downNet/(repDays*86400)*100,missed=(totIpN+totX)?totX/(totIpN+totX)*100:null;
+ h+='<div class="sub" style="margin-bottom:8px">Period: '+fmtT(t0,'date')+' to '+fmtT(t1,'date')+' ('+repDays+' days). Prepared '+fmtT(D.now,'full')+' (local time) by System Dashboard from this PC. Speed tests use Cloudflare. Outages and speeds are only recorded while the dashboard is running.</div>';
+ h+='<div class="tiles">'+tile('Internet outages',String(inet.length),durText(sum(inet))+' in total',inet.length?'bad':'')+
+  tile('Router / local outages',String(rt.length),durText(sum(rt))+' in total',rt.length?'warn':'')+
+  tile('Estimated availability',n1(pctUp,2)+'%','internet + router outages')+
+  tile('Speed tests',String(sp.length),sp.length?('average '+n1(avg)+', lowest '+n1(mn)+' Mbps'):'none in this period')+
+  tile('Below '+lim+' Mbps',String(slow.length),sp.length?(n1(slow.length/sp.length*100,0)+'% of the tests'):'',slow.length?'warn':'')+
+  tile('Internet ping',totIpN?n1(totIp/totIpN,0)+' ms':'-',missed===null?'':n1(missed,1)+'% of pings got no answer')+
+  tile('Data used',gb(used),'downloaded + uploaded')+'</div>';
+ h+='<div class="ch" style="margin-top:12px"><b>Outages</b><span class="sub">'+out.length+' in this period</span></div>'+tbl(['Started','Length','Cause'],out.slice().reverse().map(function(o){return [esc(fmtT(o.s,'full')),esc(durText(o.sec)),esc(causeText(o.c))];}),'No outages were recorded in this period.');
+ h+='<div class="ch" style="margin-top:12px"><b>Slow speed tests</b><span class="sub">below '+lim+' Mbps</span></div>'+tbl(['Time','Speed','Started by','Connection'],slow.slice().reverse().map(function(r){return [esc(fmtT(r.t,'full')),n1(r.mbps)+' Mbps',esc(r.src),esc(r.conn)];}),'No speed test was below the limit.');
+ var drows=Object.keys(days).sort().reverse().map(function(k){var r=days[k],mnS=r.sp.length?Math.min.apply(null,r.sp):null;
+   return [esc(k),r.dnN?n1(r.dn/r.dnN)+' Mbps':'-',r.upN?n1(r.up/r.upN)+' Mbps':'-',r.ipN?n1(r.ip/r.ipN,0)+' ms':'-',(r.ipN+r.ipX)?n1(r.ipX/(r.ipN+r.ipX)*100,1)+'%':'-',r.sp.length?(r.sp.length+(r.sp.length===1?' test':' tests')+', lowest '+n1(mnS)+' Mbps'):'-',r.oc?(r.oc+' ('+durText(r.os)+')'):'0'];});
+ h+='<div class="ch" style="margin-top:12px"><b>Day by day</b><span class="sub">average traffic while the PC was online</span></div>'+tbl(['Date','Avg download','Avg upload','Avg ping','Pings without answer','Speed tests','Outages'],drows,'No data in this period.');
+ var fl=(D.fulls||[]).filter(function(r){var t=alertEpoch(r[0]);return t>=t0&&t<=t1;}).reverse().map(function(r){return [esc(r[0]),esc(r[1])+' ('+esc(r[2])+')',n1(r[3])+' / '+n1(r[4])+' Mbps',n1(r[5])+' / '+n1(r[6])+' ms',n1(r[8])+'%'];});
+ if(fl.length)h+='<div class="ch" style="margin-top:12px"><b>Full tests</b></div>'+tbl(['Time','Grade','Download / Upload','Router / Internet ping','Loss'],fl,'');
+ $('rbody').innerHTML=h;}
+$('rprint').addEventListener('click',function(){window.print();});
+
+function rLong(sec){return sec===3600?'the last hour':(sec===21600?'the last 6 hours':(sec===86400?'the last 24 hours':'the last '+Math.round(sec/86400)+' days'));}
+function pageStatus(){
+ var sec=(tab==='report')?repDays*86400:RANGES[rangeI][1],t1=D.now,t0=t1-sec,i,al=0,out=outageRows(t0,t1),ot=0,slow=0,lim=D.limit||10;
+ for(i=0;i<D.alerts.length;i++){if(alertEpoch(D.alerts[i][0])>=t0)al++;}
+ out.forEach(function(o){ot+=Math.max(0,Math.min(o.e,t1)-Math.max(o.s,t0));});
+ (D.speed||[]).forEach(function(x){var tt=alertEpoch(x[0]),m=parseFloat(x[2]);if(x[1]==='ok'&&m>0&&m<lim&&tt>=t0&&tt<=t1)slow++;});
+ var parts=[];
+ if(out.length)parts.push(out.length+(out.length===1?' outage':' outages')+' ('+durText(ot)+')');
+ if(al)parts.push(al+(al===1?' alert':' alerts'));
+ if(slow)parts.push(slow+' slow speed '+(slow===1?'test':'tests'));
+ var lv=out.length?'bad':((al||slow)?'warn':'ok');
+ return {lv:lv,text:parts.length?parts.join(', ')+' in '+rLong(sec):'All quiet in '+rLong(sec),net:out.length?'bad':(slow?'warn':''),alerts:al?'warn':''};}
+function buildHeader(){
+ var st=pageStatus();
+ $('hline').textContent=st.text;$('hline').className='title'+(st.lv==='ok'?' ok':'');$('hdot').className='dot'+(st.lv==='ok'?'':' '+st.lv);
+ $('gen').textContent='System Dashboard  -  snapshot from '+fmtT(D.now,'full')+'; press View history in the widget to refresh';
+ var h='';RANGES.forEach(function(r,i){h+='<button class="'+(i===rangeI?'on':'')+'" data-i="'+i+'">'+r[0]+'</button>';});
+ $('range').innerHTML=h;
+ Array.prototype.forEach.call($('range').querySelectorAll('button'),function(b){b.addEventListener('click',function(){rangeI=+b.getAttribute('data-i');buildHeader();refresh();});});
+ var t=[['over','Overview',''],['net','Network',st.net],['report','Provider report',''],['alerts','Alerts',st.alerts],['log','Log','']],th='';
+ t.forEach(function(x){th+='<button class="'+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+(x[2]?'<span class="d" style="background:var(--'+(x[2]==='bad'?'red':'amber')+')"></span>':'')+'</button>';});
+ $('tabs').innerHTML=th;
+ Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){b.addEventListener('click',function(){tab=b.getAttribute('data-t');buildHeader();show();});});
+ $('range').style.display=(tab==='over'||tab==='net')?'flex':'none';}
+function show(){$('p_over').className=tab==='over'?'':'hide';$('p_net').className=tab==='net'?'':'hide';$('p_report').className=tab==='report'?'':'hide';$('p_alerts').className=tab==='alerts'?'':'hide';$('p_log').className=tab==='log'?'':'hide';
+ if(tab==='over'||tab==='net')refresh();if(tab==='report')buildReport();if(tab==='alerts')drawAlertBars(null);}
+function refresh(){if(tab==='net'){buildNetTiles();drawNet();buildOutages();}else{buildTiles();drawAll();}}
+buildHeader();buildCharts();buildNetCharts();buildNetStatic();buildAlerts();initAlertBars();buildLog();show();
+window.addEventListener('resize',function(){if(tab==='over')drawAll();if(tab==='net')drawNet();if(tab==='alerts')drawAlertBars(null);});
+})();
+</script></body></html>
