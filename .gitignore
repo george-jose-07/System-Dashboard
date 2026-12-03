@@ -8,6 +8,7 @@ MonitorData/
 *.bak
 *.tmp
 backup_*
+*.exe
 
 # Local test output
 render/
