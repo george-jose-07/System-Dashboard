@@ -102,7 +102,6 @@ glass behind the window, buttons inside popups, and the expand / collapse animat
 | `build.bat` | Builds `SystemDashboard.exe` with the compiler that ships with Windows |
 | `SystemDashboard.csproj` | Optional, for Visual Studio 2022 or `dotnet build` |
 | `app.manifest`, `app.ico` | Windows manifest (DPI, compatibility) and the app icon |
-| `BUILD.md` | Detailed build and feature notes |
 | `src\` | The C# source (window, drawing, sampling, network, alerts, taskbar and desktop widgets, history) |
 | `web\` | The history page template and the maker lookup table, both embedded in the .exe |
 
