@@ -1,3 +1,6 @@
+<img width="200" height="200" alt="Icon" src="https://github.com/user-attachments/assets/8a2f23ac-f2c6-4ba6-afaf-f24e5774e909" />
+
+
 # System Dashboard
 
 A small, always-available system monitor for Windows 10 and 11. It floats on your screen as a compact card, expands
@@ -106,3 +109,22 @@ glass behind the window, buttons inside popups, and the expand / collapse animat
 | `web\` | The history page template and the maker lookup table, both embedded in the .exe |
 
 Requirements: Windows 10 or 11. NVIDIA details need an NVIDIA driver; everything else works on any hardware.
+
+
+
+<img width="320" alt="Screenshot 2026-12-03 202606" src="https://github.com/user-attachments/assets/21a175c4-1371-463e-94a4-cc0090281e65" />
+<img width="320" alt="Screenshot 2026-12-03 202634" src="https://github.com/user-attachments/assets/3e2f7f11-b796-4f0c-a177-c0749e315d65" />
+<img width="320" alt="Screenshot 2026-12-03 202658" src="https://github.com/user-attachments/assets/1528891f-f40d-4b12-983c-8a7849853aab" />
+<img width="320" alt="Screenshot 2026-12-03 202713" src="https://github.com/user-attachments/assets/a718d187-26e8-4687-a0fe-58c96d7ce11d" />
+<img width="320" alt="Screenshot 2026-12-03 202727" src="https://github.com/user-attachments/assets/042c0fc2-7d60-41d3-a827-50fd15befcd4" />
+<img width="320" alt="Screenshot 2026-12-03 202741" src="https://github.com/user-attachments/assets/f02db910-7c72-4395-8e33-8ba40cd1e000" />
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-03 203030" src="https://github.com/user-attachments/assets/f48fbe04-909c-4fe7-b5b2-59287cd4d88a" />
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-03 203040" src="https://github.com/user-attachments/assets/2b5ed2b5-6616-4811-b86c-663c02fb988c" />
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-03 203049" src="https://github.com/user-attachments/assets/40992a71-699b-4f51-b023-ecbeca15eda4" />
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-03 203100" src="https://github.com/user-attachments/assets/461bcf09-7b88-49e9-a66e-b3505bac10e0" />
+
+
